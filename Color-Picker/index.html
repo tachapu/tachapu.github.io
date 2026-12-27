@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HueKit — 色相環カラーピッカー</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="flower.svg">
+  <script defer src="colors.js"></script>
+  <script defer src="wheel.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.6 5.8c-2.2-2.3-6-2.2-8.2.2l-.4.5-.4-.5C9.4 3.6 5.6 3.5 3.4 5.8.9 8.5 1.8 12 4 14.2l8 7 8-7c2.2-2.2 3.1-5.7.6-8.4Z"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1 .7-1.7 1-1.7 2.5m0 3h.01"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12.5" height="13" rx="2.6"/><path d="M15.5 5.5V5a2.5 2.5 0 0 0-2.5-2.5H5A2.5 2.5 0 0 0 2.5 5v8A2.5 2.5 0 0 0 5 15.5h.5"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4.5-3.2M14.5 9Q16.3 6 18 6h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.2 7M3 4v6h6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <h1><img src="flower.svg" width="38" height="38" alt="">HueKit</h1>
+      <button id="favorites"><svg><use href="#heart"/></svg>お気に入り<span id="count" hidden></span></button>
+      <span class="divider"></span>
+      <button class="icon" id="theme" aria-label="ダークモード" title="ダークモード"><svg><use href="#moon"/></svg></button>
+      <button class="icon" id="help" aria-label="使い方" title="使い方"><svg><use href="#question"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="wheel-card card">
+      <div class="row">
+        <h2>色相環</h2>
+        <div class="choose">
+          <select id="model" aria-label="色相の並び" title="色相の並び">
+            <option value="rgb">RGB</option>
+            <option value="ryb">RYB</option>
+          </select>
+          <svg><use href="#down"/></svg>
+        </div>
+        <button class="action" id="random"><svg><use href="#shuffle"/></svg>ランダム</button>
+        <button class="icon outline" id="reset" title="初期色に戻す" aria-label="初期色に戻す"><svg><use href="#undo"/></svg></button>
+      </div>
+      <div class="dial">
+        <canvas id="ticks" aria-hidden="true"></canvas>
+        <div id="picker" tabindex="0" role="group" aria-label="色相環。左右キーで色相、上下キーで彩度を調整">
+          <canvas id="wheel"></canvas>
+          <span id="hue-pin" class="pin" hidden></span>
+          <span id="pin" class="pin"></span>
+        </div>
+      </div>
+      <div class="modes" role="group" aria-label="色相環の種類">
+        <button data-mode="disc" aria-pressed="true"><canvas></canvas>ディスク</button>
+        <button data-mode="square" aria-pressed="false"><canvas></canvas>四角形</button>
+        <button data-mode="triangle" aria-pressed="false"><canvas></canvas>三角形</button>
+        <button data-mode="steps" aria-pressed="false"><canvas></canvas>分割</button>
+      </div>
+    </section>
+    <section class="editor card" aria-label="カラー調整">
+      <div id="preview">
+        <button class="icon" id="save" aria-pressed="false" aria-label="お気に入りに追加"><svg><use href="#heart"/></svg></button>
+        <div class="hex-line">
+          <input aria-label="HEX" id="hex" maxlength="7" spellcheck="false" autocapitalize="characters" autocomplete="off">
+          <button class="icon" data-copy="hex" aria-label="HEXをコピー" title="HEXをコピー"><svg><use href="#copy"/></svg></button>
+        </div>
+      </div>
+      <div class="controls">
+        <div id="sliders"></div>
+        <div class="values">
+          <div><label for="rgb">RGB</label><input id="rgb" autocomplete="off" spellcheck="false"><button class="icon" data-copy="rgb" aria-label="RGBをコピー" title="RGBをコピー"><svg><use href="#copy"/></svg></button></div>
+          <div><label for="hsl">HSL</label><input id="hsl" autocomplete="off" spellcheck="false"><button class="icon" data-copy="hsl" aria-label="HSLをコピー" title="HSLをコピー"><svg><use href="#copy"/></svg></button></div>
+          <div><label for="cmyk">CMYK</label><input id="cmyk" autocomplete="off" spellcheck="false"><button class="icon" data-copy="cmyk" aria-label="CMYKをコピー" title="CMYKをコピー"><svg><use href="#copy"/></svg></button></div>
+        </div>
+      </div>
+    </section>
+    <section class="palette card">
+      <div class="row">
+        <h2>配色パレット</h2>
+        <div class="choose">
+          <select id="harmony" aria-label="配色の種類">
+            <option value="analogous">類似色</option>
+            <option value="mono">同系色</option>
+            <option value="complement">補色</option>
+            <option value="split">分裂補色</option>
+            <option value="triad">トライアド</option>
+            <option value="tetrad">テトラード</option>
+          </select>
+          <svg><use href="#down"/></svg>
+        </div>
+        <button class="action" id="copy-palette"><svg><use href="#copy"/></svg><span>すべてコピー</span></button>
+      </div>
+      <div id="swatches"></div>
+    </section>
+  </main>
+  <dialog id="saved" aria-labelledby="saved-title">
+    <div class="row"><h2 id="saved-title">お気に入り</h2><button class="icon" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+    <div id="saved-list"></div>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="guide-title">
+    <div class="row"><h2 id="guide-title">使い方</h2><button class="icon" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+    <h3>色相環で選ぶ</h3>
+    <p>RGB は光の三原色、RYB は絵の具の赤・黄・青を等間隔に置いた近似の色相環です。並びを変えると、配色パレットもその色相環の角度で計算します。色相の数値はどちらも HSV の角度です。</p>
+    <p>ディスクでは角度で色相、中心からの距離で彩度を選びます。分割では色を段階的に選べます。明度はスライダーで調整します。</p>
+    <p>四角形と三角形では、外側のリングで色相を決め、内側で彩度と明度を調整します。</p>
+    <h3>色を調整する</h3>
+    <p>色相環にフォーカスして ← → で色相、↑ ↓ で彩度を変更できます。Shift を押しながらで 10 刻みになります。</p>
+    <p>HEX、RGB、HSL、CMYK の値は直接編集できます。Enter で確定し、Esc で取り消します。CMYK は印刷用プロファイルを使わない概算です。</p>
+    <h3>色を活用する</h3>
+    <p>コピーアイコンでカラーコードをコピーできます。ハートでこのブラウザのお気に入りに保存し、パレットの色を押すとその色を選択できます。</p>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
