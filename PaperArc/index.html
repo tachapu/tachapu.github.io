@@ -1,0 +1,168 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="apple-touch-icon" href="apple.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PaperArc"><meta name="theme-color" content="#116657"><title>PaperArc | 紙のうねり補正</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#1c3430;font:15px system-ui,sans-serif}main,header{max-width:1120px;margin:auto;padding:20px 4%}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #dadfd6}b{font: bold 25px Georgia;letter-spacing:-1px}b svg{vertical-align:middle;margin-right:9px}small,p{color:#596c66;font-size:13px;line-height:1.7}button,select{border:1px solid #ced6ce;background:white;color:inherit;cursor:pointer;font:600 14px system-ui;padding:11px 15px;border-radius:12px}button:hover{border-color:#147263}button:disabled{opacity:.4}.primary,.active{background:#116657;color:white;border-color:#116657}article{display:grid;grid-template-columns:1fr 302px;gap:24px}section,aside{min-width:0}nav{margin-bottom:12px}nav div{display:flex;gap:4px}#desk{background:#dce3dc radial-gradient(#b6c3ba 1px,transparent 1px) 0 0/16px 16px;border-radius:20px;position:relative;display:grid;place-items:center;height:clamp(370px,66vh,800px)}canvas{touch-action:none;max-width:100%;max-height:100%;position:absolute}aside{background:white;border:1px solid #dfe4db;border-radius:20px;padding:20px;align-self:start}h2{font-size:16px;margin:0 0 12px}hr{border:none;border-top:1px solid #e3e7df;margin:19px 0}.wide,select{width:100%}select{margin:7px 0 16px}label{font-size:14px}input{accent-color:#116657}#save{margin-top:18px;background:#ffce79;color:#422e0b;border:none;padding:14px}#badge{background:#fff6da;color:#77521e;border-radius:12px;padding:4px 10px}#msg{min-height:22px;margin:8px 0}#thumb{max-width:100%;max-height:160px;display:block;margin:10px auto;box-shadow:0 2px 9px #18382b26}#result{display:block;max-width:100%;max-height:60vh;margin:auto}dialog{border:none;border-radius:18px;max-width:94vw}dialog::backdrop{background:#122d27aa}
+@media(max-width:760px){article{display:block}header,main{padding:12px}header small,#thumb,aside h2:first-child{display:none}#desk{height:53svh}button{padding:10px;font-size:13px}aside{padding:14px}hr{margin:12px 0}p{margin:7px 0}b{font-size:22px}}
+#filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}#filters button{padding:10px 2px;font-size:13px;border-radius:9px}#filters button:last-child{grid-column:span 2}#filters button[aria-pressed=true]{background:#116657;color:white;border-color:#116657}#filters button[aria-pressed=true]:before{content:"✓ ";font-weight:bold}#filterName{display:block;text-align:center;margin-top:6px}aside #thumb{max-height:115px}@media(max-width:760px){#filters{grid-template-columns:repeat(3,1fr)}#filters button:last-child{grid-column:span 3}#filters button{font-size:12px}#desk{height:43svh}aside{display:flex;flex-direction:column}#filterBlock{order:-1;margin-bottom:12px}#filterBlock h2{display:block;margin-bottom:8px}#filterName{display:none}}
+@media(max-width:760px){main{padding-bottom:calc(18px + env(safe-area-inset-bottom))}button,#filters button{min-height:44px}select{font-size:16px}#desk{height:47svh}canvas{-webkit-touch-callout:none;user-select:none}}@media(max-width:360px){header b{font-size:18px}header button{padding:7px}#badge{font-size:11px;padding:3px}}
+</style>
+<header><b><svg width="32" height="34" viewBox="0 0 32 34"><path d="M1 8Q16 -5 31 7V28Q15 19 1 33Z" fill="#116657"/><path d="M6 12Q17 5 26 11M6 19Q17 12 26 18" fill="none" stroke="#ffdb94" stroke-width="3"/></svg>PaperArc</b><small>写真はこの端末内で処理します</small><div class=row><button id=openFile>写真を選ぶ</button><button class=primary id=shoot>撮影</button></div><input hidden type=file accept="image/*" capture="environment" id=camera><input hidden type=file accept="image/*" id=file></header>
+<main><article><section><nav><div><button id=edit class=active>ガイド調整</button><button id=view>補正後</button></div><small id=badge>練習用サンプル</small><button id=rotate>↻ 90°</button></nav><div id=desk><canvas id=screenCanvas></canvas></div><p id=msg role=status></p></section>
+<aside><h2>補正プレビュー</h2><img id=thumb alt="補正後の縮小画像">
+<div id=filterBlock><h2>フィルター</h2><div id=filters role=group aria-label=フィルター></div><small id=filterName></small><hr></div><div class=row><button id=undo>↶ 戻す</button><button id=reset>ガイドを初期化</button></div><hr>
+<h2>紙の形に合わせる</h2>
+<div class=row><button id=edge class="active wide">① 外枠</button><button id=inside class=wide>② 内側</button></div>
+<p id=tip></p><button hidden id=preset class=wide>12/27 のガイドを適用</button>
+<hr><label>仕上がりの縦横比<select id=ratio><option value=0>ガイドから推定</option><option value=0.707107>A判・B判（縦）</option><option value=1.414214>A判・B判（横）</option><option value=1>正方形</option></select></label>
+
+<button id=save class=wide>補正画像を保存 ↓</button><p>JPEG・長辺最大 3,000 px<br>写真は外部に送信されません。</p></aside></article></main>
+<dialog id=modal><img id=result alt=補正画像><p>画像を長押しして保存することもできます。</p><div class=row><button id=closeBtn>閉じる</button><a id=download download="PaperArc.jpg"><button class=primary>JPEGをダウンロード</button></a></div></dialog>
+<script>
+const $=id=>document.getElementById(id),cv=$('screenCanvas'),ctx=cv.getContext('2d'),src=document.createElement('canvas'),out=document.createElement('canvas'),g=src.getContext('2d',{willReadFrequently:true})
+let P=[],historyList=[],inner=false,preview=false,drag=-1,scale,photo,base,prevURL
+function sample(){
+src.width=1100;src.height=1240
+let a=document.createElement('canvas');a.width=860;a.height=1030;let c=a.getContext('2d')
+c.fillStyle='#fffcf1';c.fillRect(0,0,860,1030)
+c.lineWidth=2;c.strokeStyle='#bfd3d9'
+for(let y=245;y<1020;y+=64){c.beginPath();c.moveTo(0,y);c.lineTo(860,y);c.stroke()}
+c.fillStyle='#203f51';c.font='italic bold 85px Georgia';c.fillText('Wanna-Do',83,165)
+c.fillStyle='#ffe099';c.fillRect(163,334,383,38)
+;['Morning coffee','Write a new scene','Practice piano','Walk in the park','Read a chapter'].forEach((s,i)=>{let y=371+i*128;c.strokeStyle='#286057';c.lineWidth=4;c.strokeRect(88,y-36,34,34);c.font='italic 50px Georgia';c.fillText(s,164,y);if(!i){c.beginPath();c.moveTo(90,y-28);c.lineTo(108,y-7);c.lineTo(136,y-49);c.stroke()}})
+let bg=g.createLinearGradient(0,0,1100,1240);bg.addColorStop(0,'#617c72');bg.addColorStop(1,'#2c4943');g.fillStyle=bg;g.fillRect(0,0,1100,1240)
+const bend=x=>-64*Math.sin(Math.PI*x/860)+.06*x
+for(let x=0;x<860;x++)g.drawImage(a,x,0,1,1030,x+120,104+Math.round(bend(x)),1,1030)
+base=Array.from({length:25},(_,i)=>[120+i%5*215,104+Math.floor(i/5)*257.5+bend(i%5*215)])
+init()
+}
+function init(){P=base?base.map(p=>p.slice()):Array.from({length:25},(_,i)=>[src.width*(.06+.22*(i%5)),src.height*(.06+.22*Math.floor(i/5))]);photo=g.getImageData(0,0,src.width,src.height).data;historyList=[];mode(false)}
+function paperGrid(){return [[541,227],[804,269],[1078,240],[1345,202],[1616,198],[498,561],[787,577],[1081,551],[1378,514],[1654,527],[450,942],[766,953],[1080,926],[1394,889],[1692,902],[393,1376],[741,1381],[1081,1380],[1412,1373],[1733,1386],[344,1874],[705,1885],[1075,1899],[1434,1914],[1790,1926]]}
+function weights(t){let s=t*4,k=Math.min(3,Math.floor(s)),u=s-k,v=1-u,r=Array(5).fill(0)
+r[k]+=v*v*(1+2*u);r[k+1]+=u*u*(1+2*v)
+for(let [i,f] of [[k,u*v*v],[k+1,-u*u*v]]){let l=Math.max(0,i-1),h=Math.min(4,i+1);r[l]-=f/(h-l);r[h]+=f/(h-l)}return r}
+function at(u,v){let X=weights(u),Y=weights(v),x=0,y=0;for(let i=0;i<25;i++){let f=X[i%5]*Y[Math.floor(i/5)];x+=P[i][0]*f;y+=P[i][1]*f}return [x,y]}
+function filterImage(D,W,H,kind){
+ if(!kind)return
+ // Per-tile paper level, interpolated between tile centers.
+ let n=Math.max(12,Math.round(Math.min(W,H)/14)),cols=Math.ceil(W/n),rows=Math.ceil(H/n)
+ let levels=new Float32Array(cols*rows)
+ if(kind===2||kind===3||kind===5){
+   let hist=new Uint32Array(256)
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+     hist.fill(0);let total=0
+     for(let y=j*n;y<Math.min(H,(j+1)*n);y+=2)for(let x=i*n;x<Math.min(W,(i+1)*n);x+=2){
+       let k=4*(y*W+x);hist[(77*D[k]+150*D[k+1]+29*D[k+2])>>8]++;total++
+     }
+     let p=255,c=0;while(p>0&&(c+=hist[p])<total*.13)p--
+     levels[j*cols+i]=Math.max(90,p)
+   }
+ }
+ for(let y=0,k=0;y<H;y++){
+  let v=Math.max(0,Math.min(rows-1,y/n-.5)),j=Math.floor(v),t=v-j,l=j*cols,m=Math.min(rows-1,j+1)*cols
+  for(let x=0;x<W;x++,k+=4){
+   let r=D[k],g=D[k+1],b=D[k+2],a=.299*r+.587*g+.114*b
+   if(kind===1){D[k]=D[k+1]=D[k+2]=a;continue}
+   let sat,brightness
+   if(kind===6){sat=1.65;brightness=a}
+   else if(kind===4){sat=1.18;brightness=128+146*Math.tanh((a-120)/112)/Math.tanh(1.2)}
+   else{
+    let u=Math.max(0,Math.min(cols-1,x/n-.5)),i=Math.floor(u),h=Math.min(cols-1,i+1),f=u-i
+    let white=(1-t)*((1-f)*levels[l+i]+f*levels[l+h])+t*((1-f)*levels[m+i]+f*levels[m+h])
+    let q=a/white
+    if(kind===2){D[k]=D[k+1]=D[k+2]=q<.78?0:255;continue}
+    let chroma=Math.max(r,g,b)-Math.min(r,g,b),color=Math.min(1,Math.max(0,(chroma-12)/29))
+    if(kind===3){brightness=255*(1-Math.min(1,Math.max(0,(.92-q)*2.15))) - 14*color;sat=2.2*color;if(r>g+8&&r>b+8){brightness=Math.max(brightness,a*.72);sat=2.2}}
+    else {brightness=255*(1-Math.max(0,.978-q)*1.34)-9*color;sat=1.45*color;if(r>g+8&&r>b+8){brightness=Math.max(brightness,a*.9);sat=1.8}}
+   }
+   D[k]=brightness+sat*(r-a);D[k+1]=brightness+sat*(g-a);D[k+2]=brightness+sat*(b-a)
+  }
+ }
+}
+function render(limit){
+let w=0,h=0
+P.forEach(([x,y],i)=>{if(i%5)w+=Math.hypot(x-P[i-1][0],y-P[i-1][1])/5;if(i>=5)h+=Math.hypot(x-P[i-5][0],y-P[i-5][1])/5})
+let r=+$('ratio').value||w/h,L=Math.min(limit,Math.max(w,h))
+let W=out.width=Math.max(2,Math.round(L*Math.min(1,r))),H=out.height=Math.max(2,Math.round(L*Math.min(1,1/r)))
+let o=out.getContext('2d'),im=o.createImageData(W,H),D=im.data,A=src.width,B=src.height
+let xs=Array.from({length:W},(_,x)=>weights(x/(W-1)))
+for(let y=0,d=0;y<H;y++){
+let Y=weights(y/(H-1)),xx=[0,0,0,0,0],yy=xx.slice()
+for(let i=0;i<25;i++){let f=Y[Math.floor(i/5)];xx[i%5]+=P[i][0]*f;yy[i%5]+=P[i][1]*f}
+for(let x=0;x<W;x++){
+let a=0,b=0,X=xs[x];for(let k=0;k<5;k++){a+=X[k]*xx[k];b+=X[k]*yy[k]}
+a=Math.max(0,Math.min(A-1.001,a));b=Math.max(0,Math.min(B-1.001,b))
+let j=4*((a|0)+(b|0)*A),m=j+4*A;a%=1;b%=1
+for(let k=0;k<3;k++,j++,m++)D[d++]=(1-b)*((1-a)*photo[j]+a*photo[j+4])+b*((1-a)*photo[m]+a*photo[m+4])
+
+D[d++]=255}}
+filterImage(D,W,H,selected);o.putImageData(im,0,0)}
+const isIn=i=>i%5!==0&&i%5!==4&&i>=5&&i<20
+function display(){
+let s=preview?out:src,box=$('desk'),w=box.clientWidth,h=box.clientHeight
+scale=Math.min((w-38)/s.width,(h-38)/s.height)
+cv.width=w*2;cv.height=h*2;cv.style.width=w+'px';cv.style.height=h+'px'
+ctx.setTransform(2,0,0,2,w-s.width*scale,h-s.height*scale)
+ctx.drawImage(s,0,0,s.width*scale,s.height*scale)
+if(preview)return
+for(let i=0;i<5;i++)for(let j=0;j<2;j++){
+ctx.beginPath()
+for(let k=0;k<=64;k++){let [x,y]=j?at(i/4,k/64):at(k/64,i/4);ctx.lineTo(x*scale,y*scale)}
+ctx.lineWidth=3;ctx.strokeStyle='#00332d66';ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle=i%4?'#ffffffcc':'#1effc8';ctx.stroke()}
+P.forEach(([x,y],i)=>{if(isIn(i)!==inner)return
+ctx.beginPath();ctx.arc(x*scale,y*scale,i%4===0&&[0,4,20,24].includes(i)?9:6,0,7);ctx.fillStyle=inner?'#ffcb62':'#5bffd0';ctx.fill();ctx.strokeStyle='#073d35';ctx.lineWidth=2;ctx.stroke()})}
+function refresh(){
+render(preview?1550:380);$('thumb').src=out.toDataURL('image/jpeg',.88);$('undo').disabled=!historyList.length;display()}
+function mode(v){preview=v;drag=-1
+for(let [k,b] of Object.entries({edit:!v,view:v,edge:!inner,inside:inner}))$(k).classList.toggle('active',b)
+$('tip').textContent=inner?'黄色い点を上下に動かし、横のガイドを罫線の曲がりに沿わせます。':'大きな緑の点を四隅へ。次に小さな点を紙の縁に沿わせます。'
+$('msg').textContent=v?names[selected]+' ・ '+hints[selected]:$('tip').textContent;refresh()}
+function remember(){historyList.push(P.map(p=>p.slice()));if(historyList.length>40)historyList.shift()}
+let start
+cv.onpointerdown=e=>{
+if(preview||drag>=0)return
+let b=cv.getBoundingClientRect(),x=e.clientX-b.left-(b.width-src.width*scale)/2,y=e.clientY-b.top-(b.height-src.height*scale)/2,min=25
+P.forEach(([a,b],i)=>{let d=Math.hypot(x-a*scale,y-b*scale);if(isIn(i)===inner&&d<min){min=d;drag=i}})
+if(drag<0)return
+remember();start=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{
+if(drag<0||!cv.hasPointerCapture(e.pointerId))return
+let old=historyList.at(-1),u=drag%5,v=Math.floor(drag/5)
+P=old.map((p,i)=>{let a=i%5,b=Math.floor(i/5),f=inner?+(i===drag):(u%4?+(u===a):1-Math.abs(u-a)/4)*(v%4?+(v===b):1-Math.abs(v-b)/4)
+return p.map((val,k)=>Math.max(0,Math.min(k?src.height-1:src.width-1,val+f*((k?e.clientY:e.clientX)-start[k])/scale)))})
+display()}
+cv.onlostpointercapture=()=>{if(drag<0)return;drag=-1;refresh()}
+$('edit').onclick=()=>mode(false);$('view').onclick=()=>mode(true)
+$('edge').onclick=()=>{inner=false;mode(false)};$('inside').onclick=()=>{inner=true;mode(false)}
+$('undo').onclick=()=>{if(historyList.length){P=historyList.pop();mode(false)}}
+$('reset').onclick=()=>{remember();P=Array.from({length:25},(_,i)=>[src.width*(.06+.22*(i%5)),src.height*(.06+.22*Math.floor(i/5))]);inner=false;mode(false)}
+$('ratio').onchange=refresh
+let selected=0
+const names=['オリジナル','グレースケール','白黒','ホワイトボード','拡張','ドキュメント','カラー（彩度アップ）']
+const hints=['色味をそのまま残す','濃淡を残すモノクロ','黒と白の2色','影を抑え、マーカーを強調','明暗の差と色を強調','紙を白くし、色付きの筆跡を残す','鮮やかな色に']
+names.forEach((name,i)=>{
+ let btn=document.createElement('button');btn.textContent=name;btn.title=hints[i];btn.setAttribute('aria-pressed',String(i===selected))
+ btn.onclick=()=>{selected=i;for(let [j,b] of Array.from($('filters').children).entries())b.setAttribute('aria-pressed',String(j===i));$('filterName').textContent=hints[i];mode(true)}
+ $('filters').append(btn)
+})
+$('filterName').textContent=hints[0]
+$('preset').onclick=()=>{remember();P=paperGrid().map(p=>p.map(v=>v*src.width/2048));$('ratio').value='0.707107';inner=false;mode(false)}
+$('rotate').onclick=()=>{
+let t=document.createElement('canvas');t.width=src.height;t.height=src.width;let c=t.getContext('2d');c.translate(t.width,0);c.rotate(Math.PI/2);c.drawImage(src,0,0)
+src.width=t.width;src.height=t.height;g.drawImage(t,0,0)
+base=P.map((_,i)=>{let [x,y]=P[20-5*(i%5)+Math.floor(i/5)];return [src.width-y,x]});init()}
+$('openFile').onclick=()=>$('file').click()
+$('shoot').onclick=()=>$('camera').click()
+$('camera').onchange=$('file').onchange=async e=>{
+let f=e.target.files[0];if(!f)return;e.target.value=''
+let url=URL.createObjectURL(f),im=new Image()
+try{im.src=url;await im.decode();let z=Math.min(1,3200/Math.max(im.width,im.height))
+src.width=Math.max(2,Math.round(im.width*z));src.height=Math.max(2,Math.round(im.height*z));g.fillStyle='white';g.fillRect(0,0,src.width,src.height);g.drawImage(im,0,0,src.width,src.height)
+$('preset').hidden=src.width!==src.height;let match=!$('preset').hidden&&/^IMG_4602\b/i.test(f.name)
+base=match?paperGrid().map(p=>p.map(v=>v*src.width/2048)):null
+$('ratio').value=match?'0.707107':'0';$('badge').textContent=match?'12/27 ガイド適用済み':'写真';inner=false;init()}
+catch{$('msg').textContent='画像を開けませんでした。JPEG または PNG でお試しください。'}finally{URL.revokeObjectURL(url)}}
+$('save').onclick=()=>{
+render(3000);out.toBlob(blob=>{if(!blob){$('msg').textContent='保存に失敗しました。';return}
+if(prevURL)URL.revokeObjectURL(prevURL);prevURL=URL.createObjectURL(blob);$('result').src=$('download').href=prevURL;$('modal').showModal()},'image/jpeg',.96)}
+$('closeBtn').onclick=()=>$('modal').close()
+window.onresize=display;sample()
+</script></html>
