@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' blob: mediastream:; manifest-src 'self'; img-src 'self' blob: data:">
+<meta name="theme-color" content="#006e62">
+<meta name="application-name" content="PaperFlat">
+<meta name="apple-mobile-web-app-title" content="PaperFlat">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<title>PaperFlat 4 ｜ 書類のゆがみ補正</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#192f35;--accent:#006e62;--line:#d8e0df;--muted:#52686c;--orange:#eb6823}
+body{margin:0;background:#f4f6f5;color:var(--ink);font:14px/1.65 system-ui,"Yu Gothic UI","Hiragino Sans",sans-serif}
+main,header>div{max-width:1550px;margin:auto;padding:0 clamp(12px,3vw,48px)}
+header{background:white;border-bottom:1px solid var(--line)} header>div,.row,.actions,.tools,.settings,.paneltop,.hint,.brand,.tabs{display:flex;align-items:center;gap:10px}
+header>div{height:75px}.brand{font-size:25px;font-weight:760;letter-spacing:-1px;margin-right:10px}.brand svg{width:38px;height:38px}
+small,summary,#name,.muted{color:var(--muted);font-size:13px}
+.sep{border-left:1px solid var(--line);height:24px;margin:0 4px}
+.grow{flex:1}.row{min-width:0}#name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+button,select{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #ccd6d5;background:white;color:var(--ink);border-radius:8px;min-height:37px;padding:7px 13px;font:inherit;font-size:13px;font-weight:570;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#edf6f3;border-color:#7dac9e}button:disabled{opacity:.43;cursor:default}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #55afed}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex:none}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent);padding:10px 19px;font-size:14px}
+.primary:hover{background:#04584e}.quiet{border-color:transparent;background:none;color:var(--muted);padding:6px 8px}
+.active{background:#ddf4ec;color:#005548;border-color:#89b9ad}.tools{gap:6px;flex-wrap:wrap;padding:17px 0 13px}
+.work{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;border:1px solid var(--line);background:white;border-radius:14px;overflow:hidden}
+.paneltop{padding:0 17px;height:49px;gap:10px}.paneltop strong{font-size:15px}.dot{font-weight:650;font-size:11px;letter-spacing:.04em;border-radius:5px;padding:2px 8px;background:#fff0e1;color:#934115}.dot.done{color:#106355;background:#dcf4eb}
+.stage{height:clamp(350px,calc(100dvh - 340px),950px);display:flex;align-items:center;justify-content:center;position:relative;background-color:#e4e9e8;background-image:radial-gradient(#cbd4d3 .8px,transparent .85px);background-size:13px 13px;border-top:1px solid var(--line)}
+#editor{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#result{max-width:calc(100% - 36px);max-height:calc(100% - 36px);object-fit:contain;box-shadow:0 3px 13px #162b3230;cursor:zoom-in}
+.hint{font-size:13px;line-height:1.6;color:#324e51;margin:12px 0;gap:8px}.hint svg{color:var(--accent)}
+.settings{flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:13px 16px;border-radius:12px;gap:14px 24px}
+label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;white-space:nowrap}input{accent-color:var(--accent)}input[type=range]{width:clamp(80px,10vw,150px);margin:0}
+output{font-variant-numeric:tabular-nums;width:34px;text-align:right}#size{font-variant-numeric:tabular-nums}
+details{padding:13px 3px 23px;color:var(--muted)}summary{cursor:pointer;font-weight:600}details p,li{max-width:900px;margin:6px 0}
+#toast{position:fixed;background:#163839eb;color:white;max-width:90vw;padding:10px 18px;border-radius:10px;bottom:25px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4}
+[hidden],.tabs{display:none!important}body.drag:before{content:'画像をドロップ';position:fixed;inset:8px;background:#004c43dd;border:2px dashed white;display:grid;place-items:center;font-size:24px;color:white;z-index:6;pointer-events:none}
+dialog{border:0;padding:0;border-radius:12px;width:95vw;max-width:95vw;background:#e2eae8}dialog::backdrop{background:#152c32aa}#large{height:77dvh;overflow:auto;display:block;text-align:center}#large canvas{vertical-align:top}dialog .paneltop{background:white}
+@media(max-width:1020px){.desktop{display:none}.tools{gap:5px}.settings{gap:12px}.tools button{padding:6px 9px}}
+@media(max-width:760px){
+header>div{height:62px;gap:4px}.brand{font-size:20px;gap:5px;margin-right:2px}.brand svg{width:29px;height:29px}
+#name,.wide,.sep{display:none}.work{display:block}.work:not(.after) .panel:last-child,.work.after .panel:first-child{display:none}
+.tabs{display:flex!important;gap:5px;margin-bottom:9px}.tabs button{flex:1}.tools{padding:10px 0;justify-content:flex-start}.tools .grow{display:none}
+.tools button,button,select{font-size:12px;padding:6px 8px}.tools button{padding:5px 7px;gap:4px;min-height:34px}
+.primary{font-size:13px;padding:8px 12px}.stage{height:clamp(320px,51dvh,730px)}.paneltop{height:39px;padding:0 10px}.paneltop strong{font-size:13px}
+.settings{gap:10px;padding:12px}.settings label{flex:1;justify-content:space-between}.settings .primary{width:100%}.settings .grow{display:none}
+input[type=range]{flex:1;width:100px}.hint{font-size:12px;margin:9px 0}.quiet{padding:4px}
+}
+#pick{background:#006e62;color:white;border-color:#006e62}#pick.active{background:#a54320;border-color:#a54320}#progress{color:#ab4012;font-weight:700}
+#rules:not(.active):not(:disabled){border-color:#76a99e;color:var(--accent)}.tools{gap:5px}.tools button{padding-inline:9px}
+@media(max-width:1100px){.tools .sep{display:none}.tools button{padding-inline:7px}}
+@media(max-width:760px){.tools button{padding:4px 7px}.tools{gap:4px}.stage{height:clamp(310px,49dvh,730px)}}
+:root{color-scheme:light}
+body{font-size:16px;padding-bottom:env(safe-area-inset-bottom)}
+header{padding-top:env(safe-area-inset-top)}
+button,select,label,summary{font-size:14px}
+button,a{touch-action:manipulation}
+button:disabled{cursor:default}
+select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23345853' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-position:right 8px center;background-size:16px;background-repeat:no-repeat}
+#editor{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#pick:not(.active){color:var(--accent);background:white;border-color:#76a99e}
+#cameraBtn,#open{min-height:44px;padding-inline:15px}
+.captureButtons{display:flex;gap:8px}
+#cameraBtn,.onlyPhone,#more{display:none}
+@media(pointer:coarse){#cameraBtn{display:inline-flex}}
+#export{background:white;max-width:480px;color:var(--ink);box-shadow:0 15px 55px #0003}
+#export section{display:grid;gap:12px;padding:4px 18px 20px}
+#export img{display:block;max-width:100%;max-height:44dvh;margin:auto;object-fit:contain;-webkit-touch-callout:default;box-shadow:0 1px 6px #16383930}
+#export p{font-size:14px;color:var(--muted);margin:0}
+#download{display:block;text-align:center;padding:10px;color:var(--accent);border:1px solid #b3cfc7;text-decoration:none;font-size:15px;font-weight:600;border-radius:8px}
+#busy{z-index:10;position:fixed;inset:0;background:#163a3e55;display:grid;place-content:center}
+#busy div{background:white;padding:16px 22px;border-radius:15px;box-shadow:0 8px 32px #163a3e33}
+#toast{z-index:20;bottom:calc(14px + env(safe-area-inset-bottom));width:max-content}
+@media(max-width:760px){
+ header>div{height:auto;display:grid;grid-template-columns:1fr auto auto;gap:6px;padding-top:6px;padding-bottom:10px}
+ header .grow,.tools .grow,.dot,.paneltop .dot{display:none}
+ .brand{font-size:21px}.brand svg{width:28px;height:28px}
+ .onlyPhone{display:inline-flex;font-size:12px;align-items:center;gap:4px;color:#4b6563}
+ #sample{font-size:13px;min-height:36px}
+ .captureButtons{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr}
+ #open,#cameraBtn{display:flex;font-size:15px;min-height:45px;padding:8px 3px}
+ .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:6px;padding:10px 0}
+ #more{display:flex}
+ .tools:not(.expanded) button.aux,.tools.choosing button:not(#pick):not(#backPoint){display:none}
+ .tools.choosing{grid-template-columns:1fr 1fr}
+ .tools button,.tabs button{min-height:42px;font-size:14px;padding:5px 1px;gap:3px;line-height:1.2}
+ .tools button{white-space:normal}
+ .tools button.aux{order:2}
+ #undo,#redo,#rotate{background:#e4ece9}
+ .tabs{gap:0;padding:3px;background:#e4ebe9;border-radius:11px}
+ .tabs button{border:0;min-height:37px;background:transparent;color:var(--muted)}
+ .tabs .active{background:white;color:var(--accent);box-shadow:0 1px 3px #192f3520}
+ .stage{height:clamp(290px,calc(100svh - 345px),650px)}
+ .paneltop{height:36px}.paneltop strong{font-size:14px}
+ .hint{font-size:13px;line-height:1.4;margin:9px 0}
+ .settings{display:grid;grid-template-columns:1fr auto;gap:12px 10px;padding:12px}
+ .settings label{font-size:14px}.settings label:nth-child(1){grid-column:1/-1}
+ .settings label:nth-child(2){grid-column:1/-1}
+ select{min-height:42px;font-size:16px}
+ .settings input[type=range]{min-height:35px;width:65px}.settings input[type=checkbox]{width:20px;height:20px}
+ .settings .primary{min-height:46px;font-size:16px;grid-column:1/-1}
+ #save{grid-row:1} #save:disabled{display:none}
+ details{font-size:15px}details ol{padding-left:24px}summary{font-size:13px}
+}
+@media(max-width:370px){.tools button{font-size:13px}.brand{font-size:19px}#cameraBtn,#open{font-size:14px}.onlyPhone{font-size:11px}}
+@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){.stage{height:78svh}}
+#cameraBtn{display:inline-flex}
+#lens{box-sizing:border-box;background:#0d1c21;color:#fff;width:min(100%,800px);height:min(96dvh,1040px);max-width:100vw;max-height:100dvh;overflow:hidden;padding:0}
+#lens[open]{display:flex;flex-direction:column}
+#lens::backdrop{background:#091519e8}
+#lens header,#lens footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 15px;flex:none;background:none;border:0}
+#lens header strong{font-size:17px}
+#lens button{font-size:15px;min-height:44px;line-height:1.2;background:#24383e;color:white;border:1px solid #486168}
+#lens button:active{background:#39565c}
+#lens .finder{background:#03090c;display:grid;place-items:center;position:relative;min-height:0;flex:1;width:100%;padding:0;margin:0}
+#feed{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#lensMsg{position:relative;font-size:15px;padding:14px;line-height:1.65;margin:0;max-width:360px;text-align:center;color:#edf4f3}
+#lensHelp{text-align:center;font-size:14px;min-height:22px;margin:6px 10px 2px;color:#d2e3e1}
+#lens footer{display:grid;grid-template-columns:1fr auto 1fr;padding:8px 12px max(15px,env(safe-area-inset-bottom))}
+#lens #snap{min-height:66px;min-width:66px;background:#fcfffe;border:4px solid #0c1b20;outline:2px solid white;border-radius:50%}
+#lens #snap:active{background:#5ad7c4}
+#lens footer button:not(#snap){padding:8px 5px;white-space:normal;font-size:14px}
+#lens #native,#lens #chooseExisting{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+#lens .errorActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:15px}
+#lens #retry{background:#107d70;border-color:#37a897}
+@media(max-width:760px){#lens{border-radius:0;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}}
+@media(max-height:480px) and (orientation:landscape){#lens[open]{display:grid;grid-template-columns:1fr 186px;grid-template-rows:auto 1fr auto auto}#lens .finder{grid-row:1/5;grid-column:1}#lens header,#lens footer,#lens #lensHelp,#lens .errorActions{grid-column:2}#lens header strong{display:none}#lens footer{display:flex;flex-direction:column;padding-bottom:8px;gap:4px}#lens #lensHelp{align-self:center}#lens header{padding:5px}#lens header button{font-size:13px;padding:5px 7px}#lens footer button:not(#snap){min-height:35px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#006e62" stroke="none"/><path d="M9 14q5-6 11-2t11-2M9 21q5-4 11-2t11-1M9 28h22" stroke="white" stroke-width="2.8"/></svg>PaperFlat</div>
+<small class="desktop">書類のゆがみ補正</small><div class="grow"></div>
+<div id="name"></div><span class="onlyPhone">端末内で処理</span><button class="quiet" id="sample"><span>見本<span class="wide">に戻す</span></span></button>
+<input id="file" hidden type="file" accept="image/*">
+<input id="camera" hidden type="file" accept="image/*" capture="environment">
+<div class="captureButtons">
+<button id="cameraBtn" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>カメラで撮影</button>
+<button id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 17 5-5 4 4 4-5 5 5"/><circle cx="9" cy="8.5" r="1.6"/></svg>画像を選ぶ</button>
+</div>
+</div></header>
+<main>
+<div class="tools" id="tools">
+<button id="pick">四隅を指定</button><button hidden id="backPoint">1点戻す</button><button id="trace" title="四隅を固定して中間点を再計算します。内側の補助線はリセットされます">辺を再検出</button>
+<button id="rules">横罫線を補正</button>
+<div class="sep"></div>
+<button id="more" aria-label="その他の補正ツール" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="20" cy="12" r="1.25"/></svg></button>
+<button class="aux" id="auto"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 9h10v6H7z"/></svg>全自動</button>
+<button class="aux" id="all">画像全体</button><button class="aux" id="clear" title="四隅を残して曲線と補助線を消します">直線に戻す</button>
+<div class="sep"></div>
+<button class="aux" id="h">＋ 横線</button><button class="aux" id="v">＋ 縦線</button>
+<button class="aux" id="remove" disabled>線を削除</button>
+<div class="grow"></div>
+<button class="quiet aux" id="rotate" title="右に90度回転して再検出" aria-label="右へ回転"><svg viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0 0 5m0-11v6h-6"/></svg></button>
+<button class="quiet aux" id="undo" title="元に戻す (Ctrl+Z)" aria-label="元に戻す"><svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6m-6-6h12q6 0 6 7"/></svg></button>
+<button class="quiet aux" id="redo" title="やり直す (Ctrl+Shift+Z)" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H9q-6 0-6 7"/></svg></button>
+</div>
+<div class="tabs"><button id="beforeTab" class="active">輪郭を調整</button><button id="afterTab">補正後を見る</button></div>
+<div class="work" id="work">
+<section class="panel">
+<div class="paneltop"><strong>輪郭を調整</strong><div class="grow"></div><small id="status"></small><small id="progress" role="status" hidden></small></div>
+<div class="stage"><canvas id="editor" aria-label="紙の四隅や辺の点をドラッグして調整"></canvas></div>
+</section>
+<section class="panel">
+<div class="paneltop"><strong>補正後</strong><div class="grow"></div><small id="size"></small><button class="quiet" id="zoom" title="原寸で確認"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6m-14-11h6m-3-3v6"/></svg>拡大</button></div>
+<div class="stage"><canvas id="result"></canvas></div>
+</section>
+</div>
+<div class="hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg><span id="hint"></span></div>
+<div class="settings">
+<label>用紙<select id="ratio"><option value="0">写真から推定</option><option value=".70710678">A4・B5 縦</option><option value="1.41421356">A4・B5 横</option><option value=".77272727">レター 縦</option><option value="1">正方形</option></select></label>
+<label>折り目の影を軽減<input id="light" type="range" min="0" max="100" value="0"><output id="level">0%</output></label>
+<label><input type="checkbox" id="gray">グレー</label>
+<div class="grow"></div>
+<label>形式<select id="format"><option>PNG</option><option>JPEG</option></select></label>
+<button id="save" class="primary"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>補正画像を保存</button>
+</div>
+<details><summary>使い方と注意点　·　画像は端末内で処理します</summary>
+<ol>
+<li>「カメラで撮影」を押してカメラの使用を許可し、書類全体を画面に入れます。白いボタンを押すと、映像から画像を取り込み、輪郭を検出して補正します。背面カメラを優先します。解像度は映像に依存します。小さな文字には「標準カメラ」もお試しください。</li>
+<li>「画像を選ぶ」から撮影済みの写真も使えます。カメラ映像を表示できない場合は、撮影画面の「標準カメラ」をお試しください。回転や取り消し、手動の補助線は「…」にあります。</li>
+<li>スマホの「補正画像を保存」は保存用の画像を表示します。共有に対応している場合は「共有」から写真アプリに保存できます。ファイルのダウンロードも可能です。共有先を選ぶと、その相手やアプリに画像が渡ります。</li>
+<li>JPEG、PNG、WebP、BMP の画像を選択するか、画面にドロップします。紙全体を暗めの無地の机に置いて、なるべく真上から撮ると検出しやすくなります。</li>
+<li>背景も含めて検出された場合は「四隅を指定」を押し、左上 → 右上 → 右下 → 左下の順に紙の角を指定します。押したまま動かして拡大し、離すと確定します。4点目で各辺の7点を自動計算します。リングや付箋がある場合は紙本体の角を指定してください。</li>
+<li>角をドラッグして直したら「辺を再検出」で中間点を更新します。再検出すると補助線や辺の手動調整が消えます。誤った場合は「元に戻す」で復元できます。</li>
+<li>横罫ノートでは、外周を合わせた後に「横罫線を補正」を押します。規則的な横線から内側の曲がりを推定します。青い補助線は紙の変形を調整する目安で、罫線そのものとは位置が異なります。罫線が少ない書類や図表は手動調整がおすすめです。</li>
+<li>まずオレンジの大きな点を四隅に合わせ、小さな白い点を紙の縁に沿わせます。「画像全体」は画像の端まで範囲を広げ、「直線に戻す」は四隅を残して曲線と補助線を消します。</li>
+<li>内側の横書きや罫線が曲がっていたら「＋ 横線」を押し、その行の中央をクリック。青い点を同じ行の文字の下端や罫線に合わせます。縦書きや縦罫線には「＋ 縦線」を使います。線の両端も動かせます。画面が狭い場合は「補正後を見る」で確認します。</li>
+<li>近くの別の行が曲がったら、その行にも補助線を追加してください。線を消すには青い点を選んで「線を削除」。線が交差したり、画像が裏返るような移動はできません。</li>
+<li>紙の規格がわかれば「用紙」を指定します。影の軽減は白い紙向けです。写真や色紙が含まれる場合は弱めにしてください。拡大で確認してから保存します。</li>
+</ol>
+<p>カメラ映像や選んだ写真は端末内で処理します。保存時は元の写真を上書きしません。新しい画像を開いたり見本に戻ると、現在の調整は消えます。右回転すると輪郭を再検出します。大きな写真はスマホでは長辺 4,096 px・1,250 万画素、PCでは長辺 6,000 px・1,600 万画素を上限に縮小します。折り目の奥に隠れた文字や折れで欠けた部分は復元できません。「全自動」は明るい紙と暗い背景向きです。四隅を指定しても、縁の隠れた部分や紙と同色の背景では誤検出する場合があります。</p>
+</details>
+</main>
+<dialog id="lens" aria-labelledby="lensTitle">
+ <header><button id="cancelLens">閉じる</button><strong id="lensTitle">書類を撮影</strong><button id="swapLens">前後切替</button></header>
+ <div class="finder"><video id="feed" playsinline muted autoplay aria-label="カメラのプレビュー"></video><p role="status" id="lensMsg"></p></div>
+ <p id="lensHelp">紙の四隅を画面に入れて撮影してください</p>
+ <div class="errorActions" id="lensActions" hidden><button id="retry">再試行</button></div>
+ <footer><button id="native">標準カメラ</button><button id="snap" aria-label="撮影して補正" disabled></button><button id="chooseExisting">写真を選ぶ</button></footer>
+</dialog>
+<div id="busy" hidden role="status"><div id="busyText"></div></div>
+<dialog id="export" aria-labelledby="exportTitle">
+<div class="paneltop"><strong id="exportTitle">補正画像を保存</strong><div class="grow"></div><button id="exportClose">閉じる</button></div>
+<section><img id="finished" alt="保存用の補正画像"><p id="saveHint" role="status"></p>
+<button id="share" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>共有</button>
+<a id="download" download>ファイルをダウンロード</a></section></dialog>
+<div id="toast" role="status" hidden></div>
+<dialog id="view"><div class="paneltop"><strong>原寸で確認</strong><div class="grow"></div><button id="close">閉じる</button></div><div id="large"></div></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), ed=$('editor'), ctx=ed.getContext('2d'), out=$('result');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t;
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+function canvas(w,h){let c=document.createElement('canvas'); c.width=w;c.height=h;return c}
+let timer;
+function notify(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
+const N=8; // Eight cubic intervals on each guide.
+const knots=f=>Array.from({length:N+1},(_,i)=>f(i/N));
+function flat(p){return {p,h:[0,1].map(t=>({t,a:knots(()=>t)})),v:[0,1].map(t=>({t,a:knots(()=>t)}))}}
+let src,pixels,W,H,m,prev=[],next=[],mode=null,selected=null,drag=null,frame=0,baseName,angle=0;
+function full(){return flat([[0,0],[W-1,0],[W-1,H-1],[0,H-1]])}
+// Projective map from the unit square to four photo corners, clockwise.
+function projection([[a,b],[c,d],[e,f],[g,h]]){
+ let u=c-e,v=g-e,w=a-c+e-g,r=d-f,s=h-f,t=b-d+f-h,det=u*s-v*r;
+ let i=(w*s-v*t)/det,j=(u*t-w*r)/det;
+ return [c-a+i*c,g-a+j*g,a,d-b+i*d,h-b+j*h,b,i,j,1]
+}
+function inverse([a,b,c,d,e,f,g,h,i]){
+ return [e*i-f*h,c*h-b*i,b*f-c*e,f*g-d*i,a*i-c*g,c*d-a*f,d*h-e*g,b*g-a*h,a*e-b*d]
+}
+function project(P,x,y){
+ const z=P[6]*x+P[7]*y+P[8];return [(P[0]*x+P[1]*y+P[2])/z,(P[3]*x+P[4]*y+P[5])/z]
+}
+function spline(a,x){
+ let t=clamp(x)*N,i=Math.min(N-1,Math.floor(t));t-=i;
+ let b=a[i],c=a[i+1],l=i?(c-a[i-1])/2:c-b,r=i+2<=N?(a[i+2]-b)/2:c-b;
+ return b+t*(l+t*(3*(c-b)-2*l-r+t*(2*(b-c)+l+r)))
+}
+function bracket(lines,t){
+ let i=0;while(i+2<lines.length&&t>lines[i+1].t)i++;
+ return [i,(t-lines[i].t)/(lines[i+1].t-lines[i].t)]
+}
+function field(lines,t,s){
+ const [i,k]=bracket(lines,t);return mix(spline(lines[i].a,s),spline(lines[i+1].a,s),k)
+}
+function point(u,v,P=projection(m.p)){return project(P,field(m.v,u,v),field(m.h,v,u))}
+// Reject folded cells, nonconvex quadrilaterals and degenerate edits.
+function valid(){
+ for(let i=0;i<4;i++){
+  let [a,b]=m.p[i],[c,d]=m.p[(i+1)%4],[e,f]=m.p[(i+2)%4];
+  if(!((c-a)*(f-b)-(d-b)*(e-a)>W*H*.0004))return false
+ }
+ const samples=lines=>[...new Set([...lines.map(l=>l.t),...Array.from({length:33},(_,i)=>i/32)])].sort((a,b)=>a-b);
+ const us=samples(m.v),vs=samples(m.h);
+ let last;
+ for(let y of vs){
+  let row=us.map(x=>[field(m.v,x,y),field(m.h,y,x)]);
+  if(last)for(let i=1;i<row.length;i++){
+   let a=last[i-1],b=last[i],c=row[i],d=row[i-1];
+   if(!(b[0]>a[0]&&c[0]>d[0]&&c[1]>b[1]&&d[1]>a[1]))return false;
+   for(let p of [[a,b,d],[b,c,a],[c,d,b],[d,a,c]]){
+    let [[x,y],[u,v],[r,s]]=p;if((u-x)*(s-y)-(v-y)*(r-x)<=0)return false
+   }
+  }last=row
+ }
+ return true
+}
+// Segment the largest light region. Trace the exterior, ignoring holes from ink.
+function detect(){
+ let scale=Math.min(1,720/Math.max(W,H)),w=Math.round(W*scale),h=Math.round(H*scale),n=w*h;
+ let c=canvas(w,h),cx=c.getContext('2d');cx.drawImage(src,0,0,w,h);
+ let data=cx.getImageData(0,0,w,h).data;release(c);let hist=new Uint32Array(256),lum=new Uint8Array(n),sum=0;
+ for(let i=0;i<n;i++){let j=i*4,z=(data[j]*3+data[j+1]*6+data[j+2])/10|0;hist[z]++;lum[i]=z;sum+=z}
+ let threshold=0,best=0,num=0,part=0;
+ for(let t=0;t<255;t++){
+  num+=hist[t];part+=hist[t]*t;
+  if(num===0||num===n)continue;
+  let score=(sum*num-part*n)**2/(num*(n-num));
+  if(score>best){threshold=t;best=score}
+ }
+ let q=new Int32Array(n),label=new Int32Array(n),count=0,win=0,id=0;
+ for(let k=0;k<n;k++)if(!label[k]&&lum[k]>threshold){
+  let end=1;q[0]=k;label[k]=++id;
+  function push(i){if(!label[i]&&lum[i]>threshold){q[end++]=i;label[i]=id}}
+  for(let j=0;j<end;j++){
+   let i=q[j];if(i%w)push(i-1);if(i%w<w-1)push(i+1);if(i>=w)push(i-w);if(i<n-w)push(i+w)
+  }
+  if(end>count){win=id;count=end}
+ }
+ if(count<n*.12)return null;
+ let edge=[],touch=0;
+ for(let i=0;i<n;i++)if(label[i]===win){
+  let x=i%w,y=i/w|0,b=!x||x===w-1||!y||y===h-1;
+  if(b)touch++;
+  if(b||label[i-1]!==win||label[i+1]!==win||label[i-w]!==win||label[i+w]!==win)edge.push([x,y])
+ }
+ if(touch>(w+h)*1.25)return null;
+ // Choose a long diagonal and the two extrema across it.
+ const maxBy=f=>{let max=-Infinity,p;for(let a of edge){let z=f(a);if(z>max){max=z;p=a}}return p};
+ let a=maxBy(p=>dist(p,[w/2,h/2])),b=maxBy(p=>dist(p,a));
+ let side=([x,y])=>(x-a[0])*(b[1]-a[1])-(y-a[1])*(b[0]-a[0]);
+ let ps=[a,maxBy(side),b,maxBy(p=>-side(p))];
+ let idx=ps.map(([x,y])=>x+y).reduce((j,z,i,ar)=>z<ar[j]?i:j,0);
+ ps=ps.slice(idx).concat(ps.slice(0,idx));
+ const P=projection(ps),M=flat(ps.map(([x,y])=>[x*(W-1)/(w-1),y*(H-1)/(h-1)]));
+ let area=0;for(let i=0;i<4;i++){let [x,y]=ps[i],[u,v]=ps[(i+1)%4];area+=x*v-y*u}
+ if(!(area>n*.32&&area<n*1.97&&area>count*1.25&&area<count*4))return null;
+ // Median of short neighbouring scans along each projected edge.
+ for(let axis of ['h','v'])for(let line of M[axis]){
+  const end=line.t,step=1/(axis==='h'?h:w);
+  for(let j=1;j<N;j++){
+   let values=[];
+   for(let k=-5;k<=5;k++){
+    let f=j/N+k*.0025,run=0;
+    for(let d=-.18;d<=.19;d+=step){
+     let l=end?1-d:d,[x,y]=axis==='h'?project(P,f,l):project(P,l,f);
+     x=Math.round(x);y=Math.round(y);
+     run=x>=0&&y>=0&&x<w&&y<h&&label[y*w+x]===win?run+1:0;
+     if(run===3){values.push(end+(end?-1:1)*(d-2.5*step));break}
+    }
+   }
+   values.sort((a,b)=>a-b);
+   if(values.length>5)line.a[j]=values[values.length>>1]
+  }
+ }
+ return M
+}
+// Follow a boundary in projective coordinates. Sobel-like colour contrast and
+// paper similarity compete with slope and curvature penalties along the path.
+function traceEdge(P,axis,end,ref,span,cross){
+ const steps=144, R=66, D=2*R+1, V=6, B=V*2+1, S=D*B, sign=end?-1:1;
+ const step=Math.min(.0026,Math.max(.0011,span/cross/720)), tick=step*sign;
+ const path=new Float64Array(steps+1);
+ const profile=new Float32Array((D+16)*3),score=new Float32Array(D);
+ const ptr=new Int8Array((steps+1)*S);
+ let prev=new Float64Array(S).fill(-1e10),now=new Float64Array(S);
+ for(let s=0;s<B;s++)prev[R*B+s]=0;
+ function delta(i,j){
+  let r=profile[i]-profile[j],g=profile[i+1]-profile[j+1],b=profile[i+2]-profile[j+2];
+  return Math.sqrt((r*r+g*g+b*b)/3)
+ }
+ function diff(i){
+  let r=profile[i]-ref[0],g=profile[i+1]-ref[1],b=profile[i+2]-ref[2];
+  return Math.sqrt((r*r+g*g+b*b)/3)
+ }
+ for(let n=1;n<=steps;n++){
+  let s=n/steps;
+  for(let i=-8;i<D+8;i++){
+   let t=end+(i-R)*tick,k=(i+8)*3;
+   let [x,y]=axis==='h'?project(P,s,t):project(P,t,s);
+   let j=4*(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1));
+   for(let z=0;z<3;z++)profile[k+z]=pixels[j+z]
+  }
+  now.fill(-1e10);
+  for(let i=0;i<D;i++){
+   if(Math.abs(i-R)>V*Math.min(n,steps-n))continue;
+   let k=3*(i+8);
+   let inner=(diff(k+6)+diff(k+12)+diff(k+18))/3;
+   let outer=(diff(k-6)+diff(k-12)+diff(k-18))/3;
+   let grad=.55*delta(k-3,k+3)+.3*delta(k-6,k+6)+.15*delta(k-12,k+12);
+   let match=clamp((outer-inner+3)/22,0,1);
+   let reward=(1-Math.exp(-grad/20))*(.28+.72*match)*Math.exp(-Math.max(0,inner-18)/38);
+   score[i]=reward-.0016*Math.abs(i-R)-.000033*(i-R)**2;
+   for(let a=-V;a<=V;a++){
+    let old=(i-a)*B+V;
+    if(old<0||old>=S)continue;
+    let best=-1e10,bestSlope=0;
+    for(let b=-V;b<=V;b++){
+     let candidate=prev[old+b]-.085*(a-b)**2;
+     if(candidate>best){best=candidate;bestSlope=b}
+    }
+    let index=i*B+a+V;
+    now[index]=best+score[i]-.008*a*a;
+    ptr[n*S+index]=bestSlope
+   }
+  }
+  let tmp=now;now=prev;prev=tmp
+ }
+ let value=-1e10,a=0,i=R;
+ for(let b=-V;b<=V;b++)if(prev[R*B+b+V]>value){value=prev[R*B+b+V];a=b}
+ for(let n=steps;n>0;n--){
+  path[n]=(i-R)*tick;
+  let before=ptr[n*S+i*B+a+V];i-=a;a=before
+ }
+ // Sample the estimated curve at the editable knots, using a short low-pass filter.
+ let points=knots(t=>{
+  if(t===0||t===1)return end;
+  let j=Math.round(t*steps),sum=0;
+  for(let a=-3;a<=3;a++)sum+=(4-Math.abs(a))*path[j+a];
+  return end+sum/16
+ });
+ return {points,confidence:value/steps}
+}
+function tracePaper(p){
+ let M=flat(p),P=projection(p),samples=[[],[],[]];
+ for(let j=1;j<22;j++)for(let i=1;i<22;i++){
+  let [x,y]=project(P,i/22,j/22);
+  let k=4*(Math.round(y)*W+Math.round(x));
+  for(let z=0;z<3;z++)samples[z].push(pixels[k+z])
+ }
+ let ref=samples.map(a=>a.sort((x,y)=>x-y)[Math.floor(a.length*.64)]);
+ let w=(dist(p[0],p[1])+dist(p[2],p[3]))/2,h=(dist(p[1],p[2])+dist(p[3],p[0]))/2;
+ let weak=0;
+ for(let key of ['h','v'])for(let l of M[key]){
+  let r=traceEdge(P,key,l.t,ref,key==='h'?w:h,key==='h'?h:w);
+  if(r.confidence<.10)weak++;else l.a=r.points
+ }
+ return {M,weak}
+}
+
+function ruledData(){
+ let [w,h]=dims(),r=Math.min(1,1300/h,1500/w);w=Math.round(w*r);h=Math.round(h*r);
+ let d=render(w,h,true).data;
+ const C=17,cols=Array.from({length:C},()=>new Float64Array(h)),k=Math.max(2,Math.round(h/450)),stride=k*w*4;
+ function lum(i){return (d[i]+2*d[i+1]+d[i+2])*.25}
+ for(let c=0;c<C;c++){
+  let start=Math.round(w*(.05+c*.05)),end=Math.round(w*(.10+c*.05));
+  for(let j=k;j<h-k;j++){
+   let sum=0;
+   for(let x=start,i=4*(j*w+x);x<end;x++,i+=4){
+    let mid=lum(i),u=lum(i-stride),v=lum(i+stride);
+    if(Math.min(mid,u,v)<135)continue;
+    sum+=clamp((u+v)*.5-mid-1,0,10)
+   }
+   cols[c][j]=sum/(end-start)
+  }
+ }
+ function phase(a,y,period,half){
+  let re=0,im=0,total=1,freq=2*Math.PI/period;
+  for(let j=Math.max(0,Math.round(y-half));j<Math.min(h,y+half);j++){
+   let v=a[j]*(1-Math.abs(j-y)/half);
+   re+=v*Math.cos(j*freq);im+=v*Math.sin(j*freq);total+=v
+  }
+  return [Math.atan2(im,re)/freq,Math.hypot(im,re)/total]
+ }
+ let best=0,period=0;
+ for(let n=10;n<Math.min(80,h/10);n+=.25){
+  let val=0;
+  for(let j=1;j<=4;j++)for(let c=0;c<C;c+=2){
+   let [a,b]=phase(cols[c],j*.2*h,h/n,h*.20);val+=b*b
+  }
+  if(val>best){best=val;period=h/n}
+ }
+ let rows=Array.from({length:13},(_,j)=>cols.map(a=>phase(a,h*(j+1)/14,period,period*4)));
+ return {rows,best,period,h}
+}
+// Recover horizontal rule curvature from local phase in the flattened image.
+// Use only coherent, regularly spaced evidence, otherwise keep the original.
+function ruleGuides(){
+ let {rows,best,period,h}=ruledData();
+ if(best<2.9)return null;
+ let align=(a,b)=>a+period*Math.round((b-a)/period);
+ let tracks=rows.map(row=>{
+  let curve=row.map(([a])=>a);
+  for(let i=9;i<17;i++)curve[i]=align(curve[i],curve[i-1]);
+  for(let i=7;i>=0;i--)curve[i]=align(curve[i],curve[i+1]);
+  let center=curve.slice(4,13).sort((a,b)=>a-b)[4];
+  return curve.map(x=>x-center)
+ });
+ let lines=[];
+ for(let j of [0,3,6,9,12]){
+  let t=(j+1)/14,values=[],confident=0;
+  for(let i=0;i<17;i++){
+   let w=0,s=0;
+   for(let y=Math.max(0,j-1);y<=Math.min(12,j+1);y++){
+    let weight=clamp((rows[y][i][1]-.09)*6)* (y===j?2:1);
+    s+=weight*tracks[y][i];w+=weight
+   }
+   if(w<.55)values.push(null);else{values.push(s/w);confident++}
+  }
+  if(confident<13)continue;
+  for(let i=0;i<17;i++)if(values[i]===null){
+   let a=i-1,b=i+1;while(b<17&&values[b]===null)b++;
+   values[i]=a<0?values[b]:b===17?values[a]:mix(values[a],values[b],1/(b-a))
+  }
+  const at=x=>{
+   let i=clamp(Math.floor(x),0,15);
+   return mix(values[i],values[i+1],clamp(x-i,-1.4,2.1))
+  };
+  let shifts=knots(u=>{
+   let i=(u-.075)*20;
+   return clamp((at(i-.5)+2*at(i)+at(i+.5))/4,-period,period)
+  });
+  if(shifts.some((v,i)=>i&&Math.abs(v-shifts[i-1])>.68*period))continue;
+  lines.push({t,ruled:true,a:knots(u=>field(m.h,t+shifts[Math.round(u*N)]/(h-1),u))})
+ }
+ return lines.length>=3?lines:null
+}
+
+let picking=null,aim=null;
+function loupe(x,y){
+ let {left,top,k}=box,width=ed.clientWidth,mx=clamp(x,60,width-60),my=y>138?y-79:y+79;
+ ctx.save();ctx.beginPath();ctx.arc(mx,my,52,0,Math.PI*2);ctx.clip();ctx.fillStyle='#e3e8e6';ctx.fillRect(mx-53,my-53,106,106);
+ ctx.drawImage(src,mx-(x-left)*4,my-(y-top)*4,k*W*4,k*H*4);
+ ctx.beginPath();ctx.moveTo(mx-50,my);ctx.lineTo(mx+50,my);ctx.moveTo(mx,my-50);ctx.lineTo(mx,my+50);ctx.strokeStyle='#ff5d00';ctx.lineWidth=1;ctx.stroke();
+ ctx.restore();ctx.beginPath();ctx.arc(mx,my,52,0,Math.PI*2);ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke()
+}
+function drawPicker(){
+ let {left,top,k}=box;
+ let ps=picking.map(([x,y])=>[left+k*x,top+k*y]);
+ if(aim)ps.push([left+k*aim.x,top+k*aim.y]);
+ ctx.save();ctx.beginPath();
+ for(let p of ps)ctx.lineTo(...p);
+ if(ps.length===4)ctx.closePath();
+ ctx.strokeStyle='#fe7625';ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+ ps.forEach(([x,y],i)=>{
+  ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle='#e95c10';ctx.fill();ctx.strokeStyle='white';ctx.stroke();
+  ctx.font='bold 13px sans-serif';ctx.fillStyle='#183338';ctx.fillRect(x-10,y-33,20,19);
+  ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(String(i+1),x,y-19)
+ });
+ if(aim)loupe(...ps[ps.length-1]);
+ ctx.restore()
+}
+function aimAt(e){
+ let [x,y]=photo(...locate(e));aim={x:clamp(x,0,W-1),y:clamp(y,0,H-1),id:e.pointerId};paint()
+}
+function pickEnd(e){
+ if(!aim||e.pointerId!==aim.id)return;
+ if(e.type==='pointercancel'||e.type==='lostpointercapture'){aim=null;paint();return}
+ picking.push([aim.x,aim.y]);aim=null;
+ if(picking.length<4){update();return}
+ let p=picking,old=m;m=flat(p);
+ if(!valid()){
+  m=old;picking.pop();notify('四隅を左上から時計回りに指定してください。「1点戻す」で修正できます。');update();return
+ }
+ m=old;traceAndApply(p)
+}
+function traceAndApply(p){
+ let prior=state(),old=m;
+ const {M,weak}=tracePaper(p);m=M;
+ if(!valid()){m=flat(p);notify('辺の推定が不安定です。白い点を紙の縁に合わせてください。')}
+ else if(weak)notify('境界が不明瞭な辺は直線のままです。白い点で調整できます。');
+ if(!valid()){m=old;reset();notify('四隅の位置を確認してください。');update();return}
+ remember(prior);reset();$('status').textContent='四隅から検出';tab(false);update()
+}
+$('pick').onclick=()=>{
+ if(drag)return;
+ if(picking){reset()}else{reset();picking=[];tab(false)}
+ update()
+};
+$('backPoint').onclick=()=>{if(picking){picking.pop();aim=null;update()}};
+$('trace').onclick=()=>traceAndApply(m.p);
+$('rules').onclick=()=>{
+ const old=state();
+ if(m.h.some(l=>l.ruled)){
+  m.h=m.h.filter(l=>!l.ruled);$('status').textContent='横罫補正を解除'
+ }else{
+  if(m.h.length>2){notify('横罫補正は手動の横線を追加する前にお使いください。');return}
+  const lines=ruleGuides();
+  if(!lines){notify('等間隔の横罫線が見つかりません。「＋ 横線」で手動調整できます。');return}
+  m.h.splice(1,0,...lines);
+  if(!valid()){m=old.m;notify('罫線の推定が不安定なため補正を見送りました。');return}
+  $('status').textContent='横罫補正済み'
+ }
+ reset();remember(old);update()
+};
+function pickerUI(){
+ let yes=!!picking,ruled=m.h.some(l=>l.ruled);
+ $('tools').classList.toggle('choosing',yes);
+ $('pick').textContent=yes?'指定を中止':'四隅を指定';
+ $('backPoint').hidden=!yes;$('backPoint').disabled=!picking?.length;
+ $('pick').classList.toggle('active',yes);
+ $('rules').classList.toggle('active',ruled);
+ $('rules').textContent=ruled?'横罫補正を解除':'横罫線を補正';
+ for(let id of ['auto','all','rotate','trace','rules','clear','h','v','save','zoom','afterTab'])$(id).disabled=yes;
+ $('undo').disabled=yes||!prev.length;$('redo').disabled=yes||!next.length;
+ $('progress').hidden=!yes;
+ $('status').hidden=yes;
+ if(yes){
+  $('progress').textContent=(picking.length+1)+'/4　'+['左上','右上','右下','左下'][picking.length]+'を指定';
+  $('hint').textContent='左上 → 右上 → 右下 → 左下 の順に紙の角を押します。押したまま動かすと拡大でき、4点目を離すと辺を自動検出します。'
+ }else if(!mode&&!selected){
+  $('hint').textContent=ruled?'薄い青の補助線で横罫線を整えました。青い点で微調整できます。':'輪郭が合わないときは「四隅を指定」。角を調整したら「辺を再検出」。横罫ノートには「横罫線を補正」も使えます。'
+ }
+}
+
+function dims(){
+ let [a,b,c,d]=m.p,w=(dist(a,b)+dist(c,d))/2,h=(dist(b,c)+dist(a,d))/2,k=+$('ratio').value;
+ if(k){let area=w*h;w=Math.sqrt(area*k);h=w/k}
+ let r=fitScale(w,h);
+ return [Math.max(2,Math.round(w*r)),Math.max(2,Math.round(h*r))]
+}
+// Cache curve samples, then sample the original photograph once with bilinear filtering.
+function render(w,h,raw=false){
+ let P=projection(m.p),buf=new ImageData(w,h),dst=buf.data;
+ const table=(lines,len)=>lines.map(l=>Float64Array.from({length:len},(_,i)=>spline(l.a,i/(len-1))));
+ let ys=table(m.h,w),xs=table(m.v,h),cols=Array.from({length:w},(_,i)=>bracket(m.v,i/(w-1)));
+ for(let j=0,k=0;j<h;j++){
+  let [row,t]=bracket(m.h,j/(h-1)),top=ys[row],bottom=ys[row+1];
+  for(let i=0;i<w;i++,k+=4){
+   let [col,s]=cols[i],u=mix(xs[col][j],xs[col+1][j],s),v=mix(top[i],bottom[i],t),z=P[6]*u+P[7]*v+1;
+   let x=(P[0]*u+P[1]*v+P[2])/z,y=(P[3]*u+P[4]*v+P[5])/z;
+   if(x<-.5||x>W-.5||y<-.5||y>H-.5){dst[k]=dst[k+1]=dst[k+2]=dst[k+3]=255;continue}
+   x=clamp(x,0,W-1);y=clamp(y,0,H-1);
+   let a=Math.min(W-2,x|0),b=Math.min(H-2,y|0),l=(a+b*W)*4,r=l+4*W;
+   for(let j=0;j<3;j++,l++,r++)dst[k+j]=mix(mix(pixels[l],pixels[l+4],x-a),mix(pixels[r],pixels[r+4],x-a),y-b);
+   dst[k+3]=255
+  }
+ }
+ let amount=+$('light').value/100,gray=$('gray').checked;
+ if(!raw&&(amount||gray))tone(dst,w,h,amount,gray);
+ return buf
+}
+// Estimate paper brightness from the upper quantile of small tiles, ignoring dark strokes.
+function tone(d,w,h,amount,gray){
+ const s=Math.max(4,Math.round(Math.max(w,h)/92)),nx=Math.ceil(w/s),ny=Math.ceil(h/s),hist=new Uint32Array(256);
+ let map=new Float32Array(nx*ny);
+ const lum=k=>(d[k]*3+d[k+1]*6+d[k+2])*.1;
+ for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){
+  hist.fill(0);let n=0;
+  for(let y=b*s;y<Math.min(h,(b+1)*s);y++)for(let x=a*s;x<Math.min(w,(a+1)*s);x++){
+   hist[lum((y*w+x)*4)|0]++;n++
+  }
+  let v=255,rem=n*.20;
+  while(v>0&&(rem-=hist[v])>0)v--;
+  map[b*nx+a]=clamp(249/Math.max(1,v),.98,1.7)
+ }
+ for(let y=0,k=0;y<h;y++){
+  let v=clamp((y+.5)/s-.5,0,ny-1),b=v|0,e=Math.min(ny-1,b+1);
+  for(let x=0;x<w;x++,k+=4){
+   let u=clamp((x+.5)/s-.5,0,nx-1),a=u|0,c=Math.min(nx-1,a+1);
+   let f=mix(1,mix(mix(map[b*nx+a],map[b*nx+c],u-a),mix(map[e*nx+a],map[e*nx+c],u-a),v-b),amount);
+   if(gray)d[k]=d[k+1]=d[k+2]=lum(k)*f;
+   else{d[k]*=f;d[k+1]*=f;d[k+2]*=f}
+  }
+ }
+}
+let handles=[],box,hover=null;
+function paint(){
+ const width=ed.clientWidth,height=ed.clientHeight;if(!width||!height||!src)return;
+ const d=Math.min(2,window.devicePixelRatio||1);
+ ed.width=Math.round(width*d);ed.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);
+ let k=Math.min((width-38)/W,(height-38)/H),left=(width-W*k)*.5,top=(height-H*k)*.5;
+ box={k,left,top};ctx.drawImage(src,left,top,k*W,k*H);
+ if(picking){handles=[];drawPicker();return}
+ let P=projection(m.p);
+ const at=(u,v)=>{let [x,y]=point(u,v,P);return [left+x*k,top+y*k]};
+ const pos=(axis,l,t)=>axis==='h'?at(t,l.t):at(l.t,t);
+ ctx.beginPath();
+ for(let j=0;j<4;j++)for(let i=0;i<96;i++){
+  let t=i/96,p=[()=>at(t,0),()=>at(1,t),()=>at(1-t,1),()=>at(0,1-t)][j]();
+  if(!i&&!j)ctx.moveTo(...p);else ctx.lineTo(...p)
+ }
+ ctx.closePath();
+ ctx.lineWidth=2;ctx.strokeStyle='#fa762b';ctx.stroke();ctx.rect(left,top,W*k,H*k);ctx.fillStyle='#10273263';ctx.fill('evenodd');handles=[];
+ for(let axis of ['h','v'])m[axis].forEach((l,index)=>{
+  let inside=l.t!==0&&l.t!==1,sel=selected?.axis===axis&&selected.index===index;
+  if(inside){
+   ctx.beginPath();for(let i=0;i<=96;i++)ctx.lineTo(...pos(axis,l,i/96));
+   ctx.strokeStyle=sel?'#0066d2':l.ruled?'#246eb19e':'#2884db';ctx.lineWidth=sel?2:l.ruled?1:1.5;ctx.stroke()
+  }
+  for(let i=0;i<=N;i++){
+   if(!inside&&(i===0||i===N))continue;
+   handles.push({axis,index,i,p:pos(axis,l,i/N),inside,sel,ruled:l.ruled})
+  }
+ });
+ [[0,0],[1,0],[1,1],[0,1]].forEach(([x,y],corner)=>handles.push({p:at(x,y),corner}));
+ handles.sort((a,b)=>Number(!!a.sel)-Number(!!b.sel));
+ if(drag){
+  let h=handles.find(h=>same(h,drag.handle));if(h)loupe(...h.p)
+ }
+ for(let h of handles){
+  let corner=h.corner!==undefined,active=same(h,hover)||same(h,drag?.handle);
+  ctx.beginPath();ctx.arc(...h.p,(corner?6.5:h.sel?4.7:h.ruled?2.6:4)+(active?2:0),0,Math.PI*2);
+  ctx.fillStyle=corner?'#f16b1e':'white';ctx.fill();ctx.strokeStyle=corner?'white':h.inside?'#006bda':'#e95c10';ctx.lineWidth=2;ctx.stroke()
+ }
+}
+function same(a,b){return b&&a.corner===b.corner&&a.index===b.index&&a.axis===b.axis&&a.i===b.i}
+function update(){
+ paint();$('undo').disabled=!prev.length;$('redo').disabled=!next.length;$('remove').disabled=!selected;
+ $('level').textContent=$('light').value+'%';
+ for(let axis of ['h','v'])$(axis).classList.toggle('active',mode===axis);
+ $('hint').textContent=mode?'まっすぐにしたい'+(mode==='h'?'行':'列')+'の中央をクリックして、補助線を置きます。もう一度同じボタンを押すと中止します。':selected?'青い点を同じ文字行の端や罫線に沿わせてください。選択中の補助線は「線を削除」で消せます。':'大きな点を四隅に、白い点を紙の縁に合わせます。内側の曲がりには「＋ 横線」「＋ 縦線」を使います。';
+ pickerUI();if(picking||frame)return;
+ frame=requestAnimationFrame(()=>{
+  frame=0;let [w,h]=dims(),r=Math.min(1,(drag?560:1250)/Math.max(w,h));
+  $('size').textContent=w+' × '+h+' px';
+  out.width=Math.max(2,Math.round(w*r));out.height=Math.max(2,Math.round(h*r));out.getContext('2d').putImageData(render(out.width,out.height),0,0)
+ })
+}
+function state(){return {m:structuredClone(m),angle,status:$('status').textContent}}
+function remember(old=state()){prev.push(old);if(prev.length>60)prev.shift();next=[]}
+function reset(){picking=aim=selected=mode=drag=hover=null}
+function restore(stack,other){
+ if(picking){if(stack===prev&&picking.length)picking.pop();update();return}
+ if(!stack.length||drag)return;
+ other.push(state());let st=stack.pop();reset();if(st.angle!==angle)rotateBy((st.angle-angle+4)%4);
+ m=st.m;$('status').textContent=st.status;tab(false);update()
+}
+function tab(after){
+ $('work').classList.toggle('after',after);$('beforeTab').classList.toggle('active',!after);$('afterTab').classList.toggle('active',after);
+ if(!after)paint()
+}
+$('beforeTab').onclick=()=>tab(false);$('afterTab').onclick=()=>tab(true);
+$('undo').onclick=()=>restore(prev,next);$('redo').onclick=()=>restore(next,prev);
+$('all').onclick=()=>{remember();m=full();reset();$('status').textContent='画像全体';tab(false);update()};
+$('clear').onclick=()=>{remember();m=flat(m.p);reset();$('status').textContent='直線のみ';tab(false);update()};
+$('remove').onclick=()=>{if(selected){remember();m[selected.axis].splice(selected.index,1);reset();tab(false);update()}};
+for(let a of ['h','v'])$(a).onclick=()=>{let on=mode===a;reset();mode=on?null:a;tab(false);update()};
+function locate(e){let b=ed.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+function nearest(p){
+ let result=null,min=17;for(let h of handles){let d=dist(p,h.p);if(d<=min){min=d;result=h}}return result
+}
+function photo(x,y){return [(x-box.left)/box.k,(y-box.top)/box.k]}
+function addGuide(x,y){
+ let [X,Y]=project(inverse(projection(m.p)),...photo(x,y)),u=X,v=Y;
+ for(let i=0;i<12;i++){
+  u+=X-field(m.v,u,v);v+=Y-field(m.h,v,u)
+ }
+ let t=mode==='h'?v:u,lines=m[mode];
+ if(!(u>0&&u<1&&v>0&&v<1)||lines.some(l=>Math.abs(t-l.t)<.015)){notify('紙の内側で、ほかの線から少し離してください');return}
+ let line={t,a:knots(s=>field(lines,t,s))};
+ remember();lines.push(line);lines.sort((a,b)=>a.t-b.t);
+ selected={axis:mode,index:lines.indexOf(line)};mode=null;$('status').textContent='手動調整';update()
+}
+ed.onpointerdown=e=>{
+ if(drag||aim||e.button!==0)return;
+ if(picking){ed.setPointerCapture(e.pointerId);aimAt(e);return}
+ const p=locate(e);if(mode)return addGuide(...p);
+ let h=nearest(p);selected=h?.inside?{axis:h.axis,index:h.index}:null;
+ if(h){
+  drag={handle:h,offset:[h.p[0]-p[0],h.p[1]-p[1]],old:state(),id:e.pointerId};
+  ed.setPointerCapture(e.pointerId)
+ }
+ update()
+};
+ed.onpointermove=e=>{
+ if(picking){ed.style.cursor="crosshair";if(aim?.id===e.pointerId)aimAt(e);return}
+ let p=locate(e);
+ if(!drag){let h=mode?null:nearest(p);ed.style.cursor=h?'grab':'crosshair';if(h!==hover){hover=h;paint()}return}
+ if(e.pointerId!==drag.id)return;
+ let h=drag.handle,[x,y]=photo(p[0]+drag.offset[0],p[1]+drag.offset[1]),before=structuredClone(m);
+ x=clamp(x,0,W-1);y=clamp(y,0,H-1);
+ if(h.corner!==undefined)m.p[h.corner]=[x,y];
+ else{
+  let [u,v]=project(inverse(projection(m.p)),x,y);
+  m[h.axis][h.index].a[h.i]=clamp(h.axis==='h'?v:u,-.45,1.45)
+ }
+ if(!valid()){m=before;return}
+ $('status').textContent='手動調整';update()
+};
+ed.onpointerup=ed.onlostpointercapture=ed.onpointercancel=e=>{
+ if(picking){pickEnd(e);return}
+ if(!drag||drag.id!==e.pointerId)return;
+ if(JSON.stringify(m)!==JSON.stringify(drag.old.m))remember(drag.old);
+ drag=hover=null;update()
+};
+ed.onpointerleave=()=>{hover=null;paint()};
+document.addEventListener('keydown',e=>{
+ if($('lens').open||$('view').open||$('export').open||aim||drag)return;
+ if(e.key==='Escape'){reset();update()}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+});
+for(let key of ['ratio','light','gray'])$(key).oninput=update;
+new ResizeObserver(paint).observe(ed);
+function setSource(c){
+ let data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+ if(src&&src!==c)release(src);
+ src=c;W=c.width;H=c.height;pixels=data
+}
+function auto(initial=false){
+ let prior=initial?null:state();
+ reset();let old=m;m=detect();
+ if(!m||!valid()){
+  m=initial?full():old;
+  if(initial)$('status').textContent='画像全体';
+  notify('輪郭を判別できません。四隅と辺の点を手で合わせてください。')
+ }else {if(!initial)remember(prior);$('status').textContent='自動検出'}
+ tab(false);update()
+}
+$('auto').onclick=()=>auto(false);
+function rotateBy(turns){
+ let c=canvas(turns%2?H:W,turns%2?W:H),g=c.getContext('2d');
+ g.translate(c.width/2,c.height/2);g.rotate(Math.PI*turns/2);g.drawImage(src,-W/2,-H/2);
+ setSource(c);angle=(angle+turns)%4
+}
+$('rotate').onclick=()=>{remember();rotateBy(1);auto(true)};
+function start(c,name){
+ setSource(c);angle=0;prev=[];next=[];baseName=name.replace(/\.[^.]+$/,'');
+ $('name').textContent=name;$('ratio').value='0';$('light').value=0;$('gray').checked=false;auto(true)
+}
+// Keep the native file capture available as a fallback.
+const phoneUI=()=>!!window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches;
+const budget=()=>phoneUI()?{side:4096,area:12.5e6}:{side:6000,area:16e6};
+function fitScale(w,h){
+ const {side,area}=budget();
+ return Math.min(1,side/Math.max(w,h),Math.sqrt(area/(w*h)))
+}
+function release(c){if(c){c.width=1;c.height=1}}
+function busy(message=''){
+ $('busyText').textContent=message;$('busy').hidden=!message
+}
+const showBusy=async message=>{
+ busy(message);await new Promise(done=>setTimeout(done,40))
+};
+let loadId=0;
+async function openFile(file,shot=false){
+ if(!file)return;
+ let token=++loadId,url=URL.createObjectURL(file),img=new Image();
+ try{
+  await showBusy(shot?'撮影した写真を補正中…':'写真を読み込み中…');
+  if(token!==loadId)return;
+  img.src=url;await img.decode();if(token!==loadId)return;
+  // A decoded HTML image already has the orientation supplied by the camera.
+  let w=img.naturalWidth,h=img.naturalHeight,r=fitScale(w,h);
+  if(Math.min(w,h)*r<40)throw Error('small');
+  let c=canvas(Math.floor(w*r),Math.floor(h*r)),g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);
+  img.removeAttribute('src');
+  let name=shot?'PaperFlat_'+new Date().toISOString().replace(/[-:.TZ]/g,'').slice(0,17)+'.jpg':file.name||'photo.jpg';
+  finishPhoto(c,name)
+ }catch(err){
+  if(token===loadId)notify(err.message==='small'?'画像の幅または高さが小さすぎます。':'写真を開けませんでした。JPEG または PNG 形式の画像をお試しください。')
+ }finally{
+  URL.revokeObjectURL(url);if(token===loadId)busy()
+ }
+}
+function moreTools(on){
+ $('tools').classList.toggle('expanded',on);
+ $('more').classList.toggle('active',on);
+ $('more').setAttribute('aria-expanded',String(on))
+}
+$('more').onclick=()=>moreTools($('more').getAttribute('aria-expanded')!=='true');
+$('open').onclick=()=>$('file').click();
+// Live preview uses the local camera only. Do not keep it open in the background.
+const lens=$('lens'),feed=$('feed');
+let stream=null,session=0,facing='environment',previewTimeout=0;
+function stopPreview(){
+ session++;clearTimeout(previewTimeout);
+ if(stream)for(let track of stream.getTracks())track.stop();
+ stream=null;feed.onplaying=null;feed.pause();feed.srcObject=null;
+ $('snap').disabled=true
+}
+function closePreview(){
+ stopPreview();if(lens.open)lens.close()
+}
+function previewFailure(message){
+ stopPreview();
+ $('lensMsg').textContent=message;$('lensMsg').hidden=false;
+ $('lensActions').hidden=false;$('lensHelp').textContent='標準カメラや保存済みの写真も使えます。'
+}
+async function beginPreview(){
+ stopPreview();
+ const id=session;
+ $('lensActions').hidden=true;
+ $('lensMsg').hidden=false;$('lensMsg').textContent='カメラを準備中…';
+ $('lensHelp').textContent='カメラの使用を許可してください';
+ if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){
+  previewFailure('ここではカメラ映像を表示できません。HTTPS で開くか、下のボタンから写真を取り込んでください。');return
+ }
+ try{
+  let next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2880}}});
+  if(session!==id||!lens.open){for(let track of next.getTracks())track.stop();return}
+  stream=next;
+  const track=next.getVideoTracks()[0];
+  track.onended=()=>{if(id===session)previewFailure('カメラが停止しました。')};
+  feed.muted=true;feed.playsInline=true;
+  const ready=()=>{
+   if(id!==session||!feed.videoWidth||!feed.videoHeight||feed.readyState<2)return;
+   clearTimeout(previewTimeout);
+   $('snap').disabled=false;$('lensMsg').hidden=true;
+   $('lensHelp').textContent='四隅を入れて、白いボタンで撮影・補正'
+  };
+  feed.onplaying=ready;
+  previewTimeout=setTimeout(()=>{if(id===session)previewFailure('映像を取得できませんでした。')},12000);
+  feed.srcObject=next;await feed.play();ready()
+ }catch(err){
+  if(id!==session)return;
+  const errors={NotAllowedError:'カメラへのアクセスが許可されていません。ブラウザのカメラ設定をご確認ください。',NotFoundError:'カメラが見つかりません。',NotReadableError:'ほかのアプリがカメラを使用している可能性があります。'};
+  previewFailure(errors[err.name]||'カメラを起動できませんでした。')
+ }
+}
+function finishPhoto(c,name){
+ start(c,name);moreTools(false);
+ if(phoneUI()){
+  $('format').value='JPEG';
+  if($('status').textContent==='自動検出')tab(true);
+  window.scrollTo(0,0)
+ }
+}
+$('cameraBtn').onclick=()=>{
+ if(typeof lens.showModal!=='function'){$('camera').click();return}
+ facing='environment';lens.showModal();beginPreview()
+};
+$('swapLens').onclick=()=>{facing=facing==='environment'?'user':'environment';beginPreview()};
+$('retry').onclick=beginPreview;
+$('cancelLens').onclick=closePreview;
+lens.oncancel=()=>stopPreview();
+lens.onclose=()=>{if(!lens.open&&stream)stopPreview()};
+$('native').onclick=()=>{closePreview();$('camera').click()};
+$('chooseExisting').onclick=()=>{closePreview();$('file').click()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&lens.open)closePreview()});
+window.onpagehide=()=>{if(lens.open||stream)closePreview()};
+$('snap').onclick=async()=>{
+ if(!stream||$('snap').disabled||feed.readyState<2)return;
+ const w=feed.videoWidth,h=feed.videoHeight;
+ if(!w||!h)return;
+ $('snap').disabled=true;
+ try{
+  const scale=fitScale(w,h),c=canvas(Math.floor(w*scale),Math.floor(h*scale));
+  c.getContext('2d').drawImage(feed,0,0,c.width,c.height);
+  closePreview();const ticket=++loadId;
+  await showBusy('撮影した写真を補正中…');
+  if(ticket===loadId)finishPhoto(c,'PaperFlat_'+Date.now()+'.jpg');
+  else release(c)
+ }catch{
+  closePreview();notify('撮影を完了できませんでした。標準カメラもお試しください。')
+ }finally{busy()}
+};
+
+for(let id of ['camera','file'])$(id).onchange=e=>{
+ let file=e.target.files?.[0];e.target.value='';
+ if(file)openFile(file,id==='camera')
+};
+window.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')};
+window.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('drag')};
+window.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');openFile(e.dataTransfer.files[0])};
+function fullRender(){
+ let [w,h]=dims(),c=canvas(w,h);c.getContext('2d').putImageData(render(w,h),0,0);return c
+}
+$('zoom').onclick=out.onclick=()=>{
+ if(picking)return;
+ try{
+  let c=fullRender(),b=$('large');b.replaceChildren(c);$('view').showModal();
+  b.scrollLeft=(c.width-b.clientWidth)/2;b.scrollTop=(c.height-b.clientHeight)/2
+ }catch{notify('拡大できません。小さな画像でお試しください。')}
+};
+$('close').onclick=()=>$('view').close();$('view').onclose=()=>{release($('large').firstElementChild);$('large').replaceChildren()};
+// Prepare the file before the second tap so Web Share has fresh user activation.
+let exportFile=null,exportURL=null;
+function clearExport(){
+ $('finished').removeAttribute('src');$('download').removeAttribute('href');
+ if(exportURL)URL.revokeObjectURL(exportURL);
+ exportURL=null;exportFile=null
+}
+function showExport(blob,name){
+ clearExport();
+ exportURL=URL.createObjectURL(blob);
+ $('finished').src=exportURL;
+ $('download').href=exportURL;$('download').download=name;
+ let shareable=false;
+ try{
+  exportFile=new File([blob],name,{type:blob.type});
+  shareable=!!navigator.share&&!!navigator.canShare?.({files:[exportFile]})
+ }catch{}
+ $('share').hidden=!shareable;
+ $('saveHint').textContent=shareable?'iPhoneでは「共有」を押し、メニューの「画像を保存」を選びます。':'画像を長押しして保存するか、下のボタンでダウンロードしてください。';
+ $('export').showModal()
+}
+$('share').onclick=async()=>{
+ if(!exportFile)return;
+ try{await navigator.share({files:[exportFile]})}
+ catch(err){if(err.name!=='AbortError')$('saveHint').textContent='共有を開けませんでした。画像の長押し、またはダウンロードをお試しください。'}
+};
+$('exportClose').onclick=()=>$('export').close();
+$('export').onclose=clearExport;
+$('save').onclick=async()=>{
+ if(picking||$('save').disabled)return;
+ let button=$('save'),jpeg=$('format').value==='JPEG',name=baseName+'_flat.'+(jpeg?'jpg':'png'),c;
+ button.disabled=true;
+ try{
+  await showBusy('補正画像を作成中…');
+  c=fullRender();
+  let blob=await new Promise(resolve=>c.toBlob(resolve,jpeg?'image/jpeg':'image/png',.96));
+  if(!blob)throw Error();
+  if(phoneUI()){showExport(blob,name);return}
+  let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch{notify('保存できませんでした。小さな画像でお試しください。')}
+ finally{release(c);busy();button.disabled=!!picking}
+};
+// A synthetic page with a perspective tilt, two curved edges and a shaded crease.
+function demo(){
+ ++loadId;busy();
+ let page=canvas(840,1188),g=page.getContext('2d');
+ g.fillStyle='#fffdf6';g.fillRect(0,0,840,1188);
+ let ink='#20393c',green='#196b62',pale='#dbeae2';
+ function text(s,x,y,size,color=ink,bold=400){g.fillStyle=color;g.font=bold+' '+size+'px "Noto Sans CJK JP","Yu Gothic","Hiragino Sans",sans-serif';g.fillText(s,x,y)}
+ function rect(x,y,w,h,color=ink){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ text('FIELD   NOTES     /     07',64,83,23,green,700);
+ text('水辺の観察記録',61,164,58,ink,700);text('調査票   No. 018',572,160,25);
+ rect(64,195,712,3);text('観察日　 5 月 18 日',64,249,27);text('天候　 晴れ',565,249,27);
+ text('01     観察地点',64,334,31,green,700);
+ text('池の北側にある木道から、岸に沿って歩いた。',64,393,28);
+ text('浅いところには小さな魚の群れが見えた。',64,439,28);
+ rect(64,490,712,66,pale);
+ let rows=[['地点','水温','水深','見られた植物'],['北岸','18.2 ℃','24 cm','ヨシ'],['木道','18.6 ℃','35 cm','ヒシ'],['東岸','19.1 ℃','18 cm','ガマ']];
+ rows.forEach((row,j)=>{let y=490+66*j;row.forEach((s,i)=>text(s,[86,224,394,565][i],y+43,25,ink,j?400:700));rect(64,y,712,2,'#708985')});
+ rect(64,754,712,2,'#708985');for(let x of [64,200,370,540,774])rect(x,490,2,264,'#708985');
+ text('02     メモ',64,840,31,green,700);
+ text('木道の下は日陰で、水面の反射が少ない。',64,904,28);
+ text('次回は時間を変えて、同じ場所で観察する。',64,954,28);
+ for(let y of [977,1034,1091])rect(64,y,712,2,'#9baea9');
+ text('WATER   SURVEY',64,1144,19,green,700);text('1  /  1',720,1144,20);
+ let w=1080,h=1420,c=canvas(w,h),cx=c.getContext('2d'),buf=cx.createImageData(w,h),d=buf.data,orig=g.getImageData(0,0,840,1188).data;
+ let Q=inverse(projection([[97,115],[971,81],[1003,1324],[137,1303]]));
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+  let [u,v]=project(Q,x,y),a=Math.sin(2*Math.PI*u),b=Math.sin(Math.PI*u);
+  let top=.047*a-.025*b,bot=.031*a+.014*b,t=(v-top)/(1+bot-top);
+  let s=u-.014*Math.sin(2*Math.PI*t);
+  let j=(Math.floor(t*1188)*840+Math.floor(s*840))*4;
+  let shade=.97+.03*Math.cos(2*Math.PI*s)-.16*Math.exp(-Math.abs(s-.46)*29)-.13*Math.exp(-Math.abs(t-.53)*55);
+  for(let z=0;z<3;z++)d[i+z]=s>=0&&s<1&&t>=0&&t<1?orig[j+z]*shade:[83,99,103][z]+y*.012;
+  d[i+3]=255
+ }
+ cx.putImageData(buf,0,0);release(page);start(c,'見本 · 水辺の観察記録')
+}
+$('sample').onclick=demo;demo()
+</script>
+</body></html>
